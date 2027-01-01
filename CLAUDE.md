@@ -20,7 +20,9 @@ npx prettier --write .    # formatting (printWidth 100, single quotes, angular p
 
 There is no linter configured (no ESLint). Specs use Vitest globals (`describe`/`it`/`expect`), not Jasmine.
 
-All spec files are compiled together, so one spec with a type error fails the whole run, even with `--include`. As of 2026-12-15 the suite is broken: `profile.spec.ts` imports a nonexistent `Profile` (the class is `ProfileComponent`), and `app.spec.ts` expects an `<h1>` that no longer exists. Fix these before relying on `ng test`.
+All spec files are compiled together, so one spec with a type error fails the whole run, even with `--include`.
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `npm ci`, the production build and the tests on every pull request and on pushes to `main`.
 
 ## Architecture
 
