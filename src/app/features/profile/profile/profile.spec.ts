@@ -1,22 +1,33 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { Profile } from './profile';
+import { ProfileComponent } from './profile';
 
-describe('Profile', () => {
-  let component: Profile;
-  let fixture: ComponentFixture<Profile>;
+describe('ProfileComponent', () => {
+  let component: ProfileComponent;
+  let fixture: ComponentFixture<ProfileComponent>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Profile],
+      imports: [ProfileComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Profile);
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(ProfileComponent);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => httpMock.verify());
+
+  it('should load the profile on init', async () => {
+    const profile = { username: 'lector', email: 'lector@example.com' };
+    httpMock.expectOne('http://localhost:8080/api/users/me').flush(profile);
+    await fixture.whenStable();
+
+    expect(component.userProfile()).toEqual(profile);
   });
 });

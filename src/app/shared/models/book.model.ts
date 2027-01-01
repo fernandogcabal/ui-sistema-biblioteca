@@ -1,7 +1,7 @@
 import {User} from './user.model';
 
-export type ReadingStatus = 'TO_READ' | 'READING' | 'READ';
-export type BookFormat = 'PHYSICAL' | 'EBOOK' | 'AUDIOBOOK';
+export type ReadingStatus = 'TO_READ' | 'READING' | 'COMPLETED' | 'WISHLIST';
+export type BookFormat = 'PHYSICAL' | 'EBOOK';
 
 export interface CreateBookRequest {
   title: string;
@@ -10,7 +10,6 @@ export interface CreateBookRequest {
   readingStatus: ReadingStatus;
   format: BookFormat;
   available: boolean;
-  userId: number; // El ID del usuario que creamos en el backend
 }
 
 export interface Book {
