@@ -28,6 +28,8 @@ export class BooksComponent implements OnInit {
     username: '',
     email: ''
   });
+  // Username guardado en el backend; ngModel modifica userProfile() mientras se escribe
+  private savedUsername = '';
   
   books = signal<Book[]>([]);
   // 💡 Control de pestañas: 'libros' o 'perfil'
@@ -55,8 +57,7 @@ export class BooksComponent implements OnInit {
     isbn: '',
     readingStatus: 'TO_READ',
     format: 'PHYSICAL',
-    available: true,
-    userId: 1 
+    available: true
   };
   
 ngOnInit(): void {
@@ -130,10 +131,9 @@ loadBooks(): void {
       title: book.title,
       author: book.author,
       isbn: book.isbn,
-      readingStatus: book.readingStatus as any,
-      format: book.format as any,
-      available: book.available,
-      userId: 1 
+      readingStatus: book.readingStatus,
+      format: book.format,
+      available: book.available
     };
     
     this.isModalOpen.set(true);
@@ -152,8 +152,7 @@ loadBooks(): void {
       isbn: '',
       readingStatus: 'TO_READ',
       format: 'PHYSICAL',
-      available: true,
-      userId: 1
+      available: true
     };
   }
   
@@ -219,6 +218,7 @@ loadBooks(): void {
   loadUserProfile(): void {
     this.http.get<any>(this.userApiUrl).subscribe({
       next: (data) => {
+        this.savedUsername = data.username;
         this.userProfile.set({
           username: data.username,
           email: data.email
@@ -235,6 +235,13 @@ loadBooks(): void {
     // Mandamos el objeto modificado al endpoint PUT
     this.http.put<any>(this.userApiUrl, this.userProfile()).subscribe({
       next: (updatedUser) => {
+        // El JWT identifica al usuario por su username: si cambia, el token actual deja de servir
+        if (updatedUser.username !== this.savedUsername) {
+          alert('¡Perfil actualizado! Inicia sesión de nuevo con tu nuevo nombre de usuario.');
+          this.onLogout();
+          return;
+        }
+
         alert('¡Perfil actualizado con éxito en PostgreSQL!');
         this.userProfile.set({
           username: updatedUser.username,

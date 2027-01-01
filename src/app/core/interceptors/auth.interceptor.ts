@@ -24,9 +24,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) => {
       const isLoginRequest = /\/login(?:\?|$)/.test(req.url);
 
-      if (error.status === 401 && !isLoginRequest && token) {
+      // El backend responde 403 (no 401) cuando el token falta, es inválido o expiró
+      const isAuthError = error.status === 401 || error.status === 403;
+
+      if (isAuthError && !isLoginRequest) {
         const currentToken = authService.getToken();
 
+        // Si el token ya había expirado, isLoggedIn() lo borró y ambos son null.
+        // Si son distintos, hubo un login nuevo mientras tanto y no cerramos esa sesión.
         if (currentToken === token) {
           authService.logout();
           router.navigate(['/login']);

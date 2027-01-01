@@ -31,7 +31,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `npm ci`, the pro
 - **The `/books` page is the whole dashboard.** `BooksComponent` holds both the "libros" and "perfil" tabs (`currentTab` signal) and loads and updates the profile itself through `HttpClient` on `/api/users/me`. `features/profile/ProfileComponent` exists but is **not routed or used**; profile changes belong in `BooksComponent`.
 - **Auth flow** (`core/`):
   - `AuthService` stores the JWT in `localStorage` under the key `token`. `isLoggedIn()` decodes the JWT payload client-side and checks `exp`; an invalid or expired token is removed as a side effect.
-  - The functional `authInterceptor` (registered with `withInterceptors`) attaches `Authorization: Bearer` only when `isLoggedIn()` is true. On a 401 from a non-login request it logs out and navigates to `/login`, but only if the stored token is still the one that was sent, which avoids races with a fresh login.
+  - The functional `authInterceptor` (registered with `withInterceptors`) attaches `Authorization: Bearer` only when `isLoggedIn()` is true. On a 401 or 403 from a non-login request it logs out and navigates to `/login`, but only if the stored token is still the one that was sent (both are null when the token had already expired), which avoids races with a fresh login.
   - The functional `authGuard` returns a `UrlTree` to `/login` when the user is not logged in.
 - **API base URLs are hardcoded** in each service or component (`http://localhost:8080/api/books`, `/api/users`, `/api/users/me`). There are no `environments/` files.
 - **Book list data flow** (`BooksComponent.ngOnInit`): `searchSubject` (debounced 300ms with `distinctUntilChanged`) resets to page 0 and pushes to `page$`, and `page$` goes through `switchMap` → `BookService.getBooks(page, size, title)` so stale requests are cancelled. Any reload must go through `page$.next(...)`, never a direct service subscribe. The backend returns a Spring `Page` (`content`, `totalPages`), and pages are 0-based.
@@ -43,10 +43,10 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `npm ci`, the pro
 The frontend code assumes some of these incorrectly; trust this list over the current types.
 
 - **Error body shapes**: validation errors are `{ messages: Record<string, string[]>, error, status, timestamp }`, with an **array** of messages per field (the `validationErrors` signal is wrongly typed as `Record<string, string>`). Other errors are `{ error, message, status, timestamp }`.
-- **A missing or invalid token gets 403, not 401.** Wrong login credentials get 401. The interceptor only reacts to 401, so a session that ends while the page is open is not redirected to `/login`.
-- **JWT**: `sub` is the username, and the token lasts 24 hours. After a username change via `PUT /api/users/me`, the old token gets 404 on `/api/users/me` until the user logs in again.
-- **Backend `ReadingStatus`** is `TO_READ | READING | COMPLETED | WISHLIST`. The TS type's `READ` is wrong and is rejected with a 400. The form options and badge CSS already use the backend values.
-- **No ownership yet**: `POST /api/books` saves the book under the `userId` in the body, which the frontend hardcodes to `1`. `GET /api/books` returns every user's books, including the owner's `user` object with its email. Removing `userId` from the frontend must ship together with the backend change that takes the user from the JWT.
+- **A missing or invalid token gets 403, not 401.** Wrong login credentials get 401. The interceptor treats both as a lost session, so a future role-based 403 would need to be told apart.
+- **JWT**: `sub` is the username, and the token lasts 24 hours. After a username change via `PUT /api/users/me`, the old token gets 404 on `/api/users/me` and an empty book list, so `BooksComponent` logs the user out.
+- **Backend enums**: `ReadingStatus` is `TO_READ | READING | COMPLETED | WISHLIST` and `BookFormat` is `PHYSICAL | EBOOK`. Any other value is rejected with a 400.
+- **Book ownership**: the backend takes the owner from the JWT, and users can only see and change their own books (another user's book gives 404). ISBN is unique per user; a duplicate gives 409.
 - CORS on the backend allows only `http://localhost:4200`.
 
 ## Conventions
